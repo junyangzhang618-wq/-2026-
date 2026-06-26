@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>销售漏斗商机管理系统 V1.0</title>
+    <!-- CDN 引入 Vue3、Element Plus、ECharts -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/element-plus/dist/index.css">
+    <script src="https://cdn.jsdelivr.net/npm/vue@3/dist/vue.global.prod.js">
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/element-plus/dist/index.full.min.js">
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js">
+    </script>
+    <style>
+        /* 全局样式 */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Helvetica Neue', Helvetica, 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;
+            background: #f0f2f5;
+            height: 100vh;
+        }
+        #app {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        /* 登录页面样式 */
+        .login-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .login-card {
+            width: 420px;
+            padding: 40px 30px;
+            background: #fff;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+        .login-title {
+            text-align: center;
+            font-size: 24px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #303133;
+        }
+        .login-subtitle {
+            text-align: center;
+            font-size: 14px;
+            color: #909399;
+            margin-bottom: 30px;
+        }
+        .login-role-select {
+            margin-bottom: 20px;
+        }
+        /* 主布局 */
+        .main-layout {
+            display: flex;
+            height: 100%;
+            flex: 1;
+        }
+        .sidebar {
+            width: 200px;
+            background: #304156;
+            color: #fff;
+            display: flex;
+            flex-direction: column;
+            padding-top: 20px;
+            flex-shrink: 0;
+        }
+        .sidebar .logo {
+            padding: 0 20px 20px;
+            font-size: 18px;
+            font-weight: 600;
+            border-bottom: 1px solid #1f2d3d;
+            text-align: center;
+        }
+        .sidebar .menu-item {
+            padding: 14px 24px;
+            cursor: pointer;
+            transition: background 0.2s;
+            color: #bfcbd9;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border-left: 3px solid transparent;
+        }
+        .sidebar .menu-item:hover {
+            background: #1f2d3d;
+            color: #fff;
+        }
+        .sidebar .menu-item.active {
+            background: #1f2d3d;
+            color: #fff;
+            border-left-color: #409eff;
+        }
+        .main-content {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            background: #f0f2f5;
+        }
+        .header-bar {
+            background: #fff;
+            padding: 12px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #e6e9ed;
+            flex-shrink: 0;
+        }
+        .header-bar .user-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .header-bar .user-info .role-tag {
+            font-size: 12px;
+        }
+        /* 页面卡片 */
+        .page-card {
+            background: #fff;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+        }
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 18px;
+        }
+        .page-header h2 {
+            font-size: 18px;
+            font-weight: 600;
+            color: #303133;
+        }
+        .filter-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 16px;
+            align-items: center;
+        }
+        .filter-bar .el-input,
+        .filter-bar .el-select {
+            width: 160px;
+        }
+        .metric-cards {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+        .metric-item {
+            background: #fff;
+            border-radius: 8px;
+            padding: 18px 20px;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+            border-left: 4px solid #409eff;
+        }
+        .metric-item .number {
+            font-size: 28px;
+            font-weight: 600;
+            color: #303133;
+        }
+        .metric-item .label {
+            font-size: 14px;
+            color: #909399;
+            margin-top: 4px;
+        }
+        .metric-item .sub {
+            font-size: 12px;
+            color: #67c23a;
+            margin-top: 2px;
+        }
+        .chart-container {
+            width: 100%;
+            height: 350px;
+        }
+        .conversion-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            padding: 10px 0;
+        }
+        .conversion-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .conversion-item .label {
+            width: 80px;
+            font-size: 14px;
+            color: #606266;
+            flex-shrink: 0;
+        }
+        .conversion-item .progress {
+            flex: 1;
+        }
+        .flex-row {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        .flex-row .flex-col {
+            flex: 1;
+            min-width: 300px;
+        }
+        /* 表格操作按钮 */
+        .table-actions .el-button {
+            margin-right: 4px;
+        }
+        /* 移动端适配 */
+        @media (max-width: 768px) {
+            .sidebar {
+                width: 60px;
+            }
+            .sidebar .logo span {
+                display: none;
+            }
+            .sidebar .menu-item span {
+                display: none;
+            }
+            .metric-cards {
+                grid-template-columns: 1fr 1fr;
+            }
+            .filter-bar .el-input,
+            .filter-bar .el-select {
+                width: 120px;
+            }
+        }
+        /* 一些微调 */
+        .el-tag {
+            margin-right: 4px;
+        }
+        .mt-20 {
+            margin-top: 20px;
+        }
+        .text-center {
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <!-- 登录视图 -->
+        <div v-if="!isLoggedIn" class="login-container">
+            <div class="login-card">
+                <div class="login-title">销售漏斗商机管理系统</div>
+                <div class="login-subtitle">V1.0</div>
+                <el-form :model="loginForm" label-width="80px">
+                    <el-form-item label="用户名">
+                        <el-input v-model="loginForm.username" placeholder="请输入用户名"></el-input>
+                    </el-form-item>
+                    <el-form-item label="密码">
+                        <el-input v-model="loginForm.password" type="password" placeholder="请输入密码"></el-input>
+                    </el-form-item>
+                    <el-form-item label="角色">
+                        <el-select v-model="loginForm.role" placeholder="选择角色登录" style="width:100%">
+                            <el-option label="销售业务员" value="sales"></el-option>
+                            <el-option label="销售主管" value="supervisor"></el-option>
+                            <el-option label="管理层" value="manager"></el-option>
+                            <el-option label="超级管理员" value="admin"></el-option>
+                        </el-select>
+                    </el-form-item>
+                    <el-form-item>
+                        <el-button type="primary" style="width:100%" @click="handleLogin">登 录</el-button>
+                    </el-form-item>
+                </el-form>
+                <div style="font-size:12px;color:#909399;text-align:center;margin-top:10px;">
+                    任意用户名密码均可，选择角色模拟不同权限
+                </div>
+            </div>
+        </div>
+
+        <!-- 主界面 -->
+        <div v-else style="display:flex;flex-direction:column;height:100vh;">
+            <!-- 顶栏 -->
+            <div class="header-bar">
+                <div style="display:flex;align-items:center;gap:16px;">
+                    <span style="font-weight:600;font-size:16px;">📊 销售漏斗</span>
+                    <span style="font-size:13px;color:#909399;">{{ currentUser.realName }} ({{ roleLabel }})</span>
+                </div>
+                <div class="user-info">
+                    <el-tag size="small" type="info">{{ currentUser.department || '未分配部门' }}</el-tag>
+                    <el-button size="small" type="danger" @click="handleLogout">退出</el-button>
+                </div>
+            </div>
+
+            <div class="main-layout">
+                <!-- 侧边栏 -->
+                <div class="sidebar">
+                    <div class="logo"><span>🏢 CRM</span></div>
+                    <div class="menu-item" :class="{active: currentPage==='dashboard'}" @click="currentPage='dashboard'">
+                        📈 <span>看板</span>
+                    </div>
+                    <div class="menu-item" :class="{active: currentPage==='list'}" @click="currentPage='list'">
+                        📋 <span>商机列表</span>
+                    </div>
+                    <div class="menu-item" :class="{active: currentPage==='create'}" @click="currentPage='create'">
+                        ➕ <span>新建商机</span>
+                    </div>
+                    <div v-if="isAdmin" class="menu-item" :class="{active: currentPage==='admin'}" @click="currentPage='admin'">
+                        ⚙️ <span>系统管理</span>
+                    </div>
+                </div>
+
+                <!-- 内容区 -->
+                <div class="main-content">
+                    <!-- 看板页面 -->
+                    <div v-show="currentPage==='dashboard'">
+                        <div class="metric-cards">
+                            <div class="metric-item" v-for="m in metrics" :key="m.label">
+                                <div class="number">{{ m.value }}</div>
+                                <div class="label">{{ m.label }}</div>
+                                <div class="sub">{{ m.sub }}</div>
+                            </div>
+                        </div>
+                        <div class="flex-row">
+                            <div class="flex-col">
+                                <div class="page-card">
+                                    <div class="page-header"><h2>销售漏斗</h2><el-button size="small" @click="exportFunnel">导出</el-button></div>
+                                    <div id="funnelChart" class="chart-container"></div>
+                                </div>
+                            </div>
+                            <div class="flex-col">
+                                <div class="page-card">
+                                    <div class="page-header"><h2>转化率</h2></div>
+                                    <div class="conversion-list">
+                                        <div class="conversion-item" v-for="item in conversionData" :key="item.label">
+                                            <span class="label">{{ item.label }}</span>
+                                            <el-progress :percentage="item.rate" :color="item.rate>50?'#67c23a':'#e6a23c'" class="progress"></el-progress>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex-row mt-20">
+                            <div class="flex-col">
+                                <div class="page-card">
+                                    <div class="page-header"><h2>丢单原因分析</h2></div>
+                                    <div id="lostChart" class="chart-container" style="height:300px;"></div>
+                                </div>
+                            </div>
+                            <div class="flex-col">
+                                <div class="page-card">
+                                    <div class="page-header"><h2>销售排行</h2></div>
+                                    <el-table :data="rankData" size="small" border>
+                                        <el-table-column prop="rank" label="排名" width="60" />
+                                        <el-table-column prop="name" label="销售" />
+                                        <el-table-column prop="amount" label="成交金额" />
+                                        <el-table-column prop="rate" label="转化率" />
+                                    </el-table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 商机列表页面 -->
+                    <div v-show="currentPage==='list'">
+                        <div class="page-card">
+                            <div class="page-header">
+                                <h2>商机列表</h2>
+                                <el-button type="primary" @click="currentPage='create'">新建商机</el-button>
+                            </div>
+                            <div class="filter-bar">
+                                <el-select v-model="filters.stage" placeholder="阶段" clearable>
+                                    <el-option label="L1 线索" value="L1" />
+                                    <el-option label="L2 意向" value="L2" />
+                                    <el-option label="L3 商机" value="L3" />
+                                    <el-option label="L4 报价" value="L4" />
+                                    <el-option label="L5 谈判" value="L5" />
+                                    <el-option label="L6 成交" value="L6" />
+                                </el-select>
+                                <el-select v-model="filters.status" placeholder="状态" clearable>
+                                    <el-option label="活跃" value="active" />
+                                    <el-option label="暂停" value="paused" />
+                                    <el-option label="沉睡" value="sleeping" />
+                                    <el-option label="丢单" value="lost" />
+                                    <el-option label="成交" value="won" />
+                                </el-select>
+                                <el-select v-model="filters.risk" placeholder="风险" clearable>
+                                    <el-option label="低风险" value="低风险" />
+                                    <el-option label="中风险" value="中风险" />
+                                    <el-option label="高风险" value="高风险" />
+                                </el-select>
+                                <el-input v-model="filters.search" placeholder="客户名称" clearable style="width:160px;"></el-input>
+                                <el-button type="primary" @click="filterList">查询</el-button>
+                                <el-button @click="resetFilters">重置</el-button>
+                            </div>
+                            <el-table :data="filteredCustomers" stripe style="width:100%;">
+                                <el-table-column prop="name" label="客户名称" min-width="120" />
+                                <el-table-column label="阶段" width="110">
+                                    <template #default="{row}">
+                                        <el-tag :type="stageTagType(row.stage)">{{ row.stageName }}</el-tag>
+                                    </template>
+                                </el-table-column>
+                                <el-table-column prop="amount" label="预估金额" width="120">
+                                    <template #default="{row}">¥{{ row.amount.toLocaleString() }}</template>
+                                </el-table-column>
+                                <el-table-column prop="closeDate" label="预计签单日" width="120" />
+                                <el-table-column label="风险" width="80">
+                                    <template #default="{row}">
+                                        <el-tag :type="riskTagType(row.risk)" size="small">{{ row.risk }}</el-tag>
+                                    </template>
+                                </el-table-column>
+                                <el-table-column label="状态" width="80">
+                                    <template #default="{row}">
+                                        <el-tag :type="statusTagType(row.status)" size="small">{{ statusLabel(row.status) }}</el-tag>
+                                    </template>
+                                </el-table-column>
+                                <el-table-column prop="lastFollow" label="上次跟进" width="150" />
+                                <el-table-column label="操作" width="260" fixed="right">
+                                    <template #default="{row}">
+                                        <el-button size="small" @click="viewDetail(row)">查看</el-button>
+                                        <el-button size="small" type="primary" @click="followUp(row)">跟进</el-button>
+                                        <el-button v-if="row.status!=='won'&&row.status!=='lost'" size="small" type="warning" @click="showUpgradeDialog(row)">升级</el-button>
+                                    </template>
+                                </el-table-column>
+                            </el-table>
+                            <div style="margin-top:16px;text-align:right;">
+                                <el-pagination background layout="total, sizes, prev, pager, next" :total="filteredCustomers.length" :page-size="10" v-model:current-page="listPage" @current-change="listPageChange" />
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 新建商机页面 -->
+                    <div v-show="currentPage==='create'">
+                        <div class="page-card">
+                            <div class="page-header">
+                                <h2>新建商机</h2>
+                                <el-button @click="currentPage='list'">返回列表</el-button>
+                            </div>
+                            <el-form :model="newCustomer" label-width="130px" style="max-width:800px;">
+                                <el-divider>客户基础信息</el-divider>
+                                <el-form-item label="客户名称" required>
+                                    <el-input v-model="newCustomer.name" placeholder="请输入客户名称" />
+                                </el-form-item>
+                                <el-form-item label="客户行业">
+                                    <el-select v-model="newCustomer.industry" placeholder="请选择">
+                                        <el-option label="IT/互联网" value="IT/互联网" />
+                                        <el-option label="制造业" value="制造业" />
+                                        <el-option label="金融" value="金融" />
+                                        <el-option label="医疗" value="医疗" />
+                                        <el-option label="教育" value="教育" />
+                                        <el-option label="零售" value="零售" />
+                                    </el-select>
+                                </el-form-item>
+                                <el-form-item label="客户规模">
+                                    <el-select v-model="newCustomer.scale" placeholder="请选择">
+                                        <el-option label="小微企业" value="小微企业" />
+                                        <el-option label="中型企业" value="中型企业" />
+                                        <el-option label="大型企业" value="大型企业" />
+                                    </el-select>
+                                </el-form-item>
+                                <el-form-item label="客户地址">
+                                    <el-input v-model="newCustomer.address" placeholder="请输入地址" />
+                                </el-form-item>
+                                <el-form-item label="主对接人">
+                                    <el-input v-model="newCustomer.contactName" placeholder="姓名" style="width:150px;" />
+                                    <el-input v-model="newCustomer.contactTitle" placeholder="职位" style="width:120px;margin-left:10px;" />
+                                    <el-input v-model="newCustomer.contactPhone" placeholder="手机号" style="width:130px;margin-left:10px;" />
+                                </el-form-item>
+                                <el-form-item label="关键决策人">
+                                    <el-input v-model="newCustomer.decisionMaker" placeholder="姓名" style="width:150px;" />
+                                    <el-input v-model="newCustomer.decisionMakerPhone" placeholder="联系方式" style="width:160px;margin-left:10px;" />
+                                </el-form-item>
+                                <el-form-item label="线索来源">
+                                    <el-select v-model="newCustomer.source" placeholder="请选择">
+                                        <el-option label="线上广告" value="线上广告" />
+                                        <el-option label="展会" value="展会" />
+                                        <el-option label="老客转介绍" value="老客转介绍" />
+                                        <el-option label="地推" value="地推" />
+                                        <el-option label="同行推荐" value="同行推荐" />
+                                        <el-option label="其他" value="其他" />
+                                    </el-select>
+                                </el-form-item>
+                                <el-divider>商机业务信息</el-divider>
+                                <el-form-item label="当前阶段">
+                                    <el-select v-model="newCustomer.stage" placeholder="请选择">
+                                        <el-option label="L1 线索" value="L1" />
+                                        <el-option label="L2 意向" value="L2" />
+                                        <el-option label="L3 商机" value="L3" />
+                                        <el-option label="L4 报价" value="L4" />
+                                        <el-option label="L5 谈判" value="L5" />
+                                    </el-select>
+                                </el-form-item>
+                                <el-form-item label="预估成交金额" required>
+                                    <el-input-number v-model="newCustomer.amount" :precision="2" :min="0" placeholder="金额" />
+                                    <span style="margin-left:8px;">元</span>
+                                </el-form-item>
+                                <el-form-item label="预计成交日期" required>
+                                    <el-date-picker v-model="newCustomer.closeDate" type="date" placeholder="选择日期" />
+                                </el-form-item>
+                                <el-form-item label="客户预算区间">
+                                    <el-select v-model="newCustomer.budget" placeholder="请选择">
+                                        <el-option label="10万以下" value="10万以下" />
+                                        <el-option label="10-50万" value="10-50万" />
+                                        <el-option label="50-100万" value="50-100万" />
+                                        <el-option label="100-500万" value="100-500万" />
+                                        <el-option label="500万以上" value="500万以上" />
+                                    </el-select>
+                                </el-form-item>
+                                <el-form-item label="采购周期">
+                                    <el-select v-model="newCustomer.cycle" placeholder="请选择">
+                                        <el-option label="1个月内" value="1个月内" />
+                                        <el-option label="1-3个月" value="1-3个月" />
+                                        <el-option label="3-6个月" value="3-6个月" />
+                                        <el-option label="半年以上" value="半年以上" />
+                                    </el-select>
+                                </el-form-item>
+                                <el-form-item label="竞品情况">
+                                    <el-select v-model="newCustomer.competitor" placeholder="请选择">
+                                        <el-option label="无" value="无" />
+                                        <el-option label="竞品A" value="竞品A" />
+                                        <el-option label="竞品B" value="竞品B" />
+                                        <el-option label="多家对比" value="多家对比" />
+                                    </el-select>
+                                </el-form-item>
+                                <el-form-item label="客户核心痛点">
+                                    <el-input v-model="newCustomer.pain" type="textarea" :rows="3" placeholder="描述痛点" />
+                                </el-form-item>
+                                <el-form-item label="风险等级">
+                                    <el-select v-model="newCustomer.risk" placeholder="请选择">
+                                        <el-option label="低风险" value="低风险" />
+                                        <el-option label="中风险" value="中风险" />
+                                        <el-option label="高风险" value="高风险" />
+                                    </el-select>
+                                </el-form-item>
+                                <el-form-item>
+                                    <el-button type="primary" @click="submitCreate">提交</el-button>
+                                    <el-button @click="currentPage='list'">取消</el-button>
+                                </el-form-item>
+                            </el-form>
+                        </div>
+                    </div>
+
+                    <!-- 系统管理（仅管理员） -->
+                    <div v-show="currentPage==='admin' && isAdmin">
+                        <div class="page-card">
+                            <h2>系统管理</h2>
+                            <el-tabs v-model="adminTab">
+                                <el-tab-pane label="账号管理" name="users">
+                                    <el-table :data="adminUsers" border>
+                                        <el-table-column prop="username" label="用户名" />
+                                        <el-table-column prop="realName" label="姓名" />
+                                        <el-table-column prop="role" label="角色" />
+                                        <el-table-column prop="department" label="部门" />
+                                        <el-table-column label="状态">
+                                            <template #default="{row}">
+                                                <el-tag :type="row.active?'success':'danger'">{{ row.active?'启用':'停用' }}</el-tag>
+                                            </template>
+                                        </el-table-column>
+                                        <el-table-column label="操作">
+                                            <template #default>
+                                                <el-button size="small">编辑</el-button>
+                                                <el-button size="small" type="danger">停用</el-button>
+                                            </template>
+                                        </el-table-column>
+                                    </el-table>
+                                </el-tab-pane>
+                                <el-tab-pane label="系统配置" name="config">
+                                    <el-form label-width="160px">
+                                        <el-form-item label="L1 赢单概率 (%)">
+                                            <el-input-number v-model="configProb.L1" :min="0" :max="100" />
+                                        </el-form-item>
+                                        <el-form-item label="L2 赢单概率 (%)">
+                                            <el-input-number v-model="configProb.L2" :min="0" :max="100" />
+                                        </el-form-item>
+                                        <el-form-item label="L3 赢单概率 (%)">
+                                            <el-input-number v-model="configProb.L3" :min="0" :max="100" />
+                                        </el-form-item>
+                                        <el-form-item label="L4 赢单概率 (%)">
+                                            <el-input-number v-model="configProb.L4" :min="0" :max="100" />
+                                        </el-form-item>
+                                        <el-form-item label="L5 赢单概率 (%)">
+                                            <el-input-number v-model="configProb.L5" :min="0" :max="100" />
+                                        </el-form-item>
+                                        <el-form-item label="L6 赢单概率 (%)">
+                                            <el-input-number v-model="configProb.L6" :min="0" :max="100" />
+                                        </el-form-item>
+                                        <el-form-item>
+                                            <el-button type="primary">保存配置</el-button>
+                                        </el-form-item>
+                                    </el-form>
+                                </el-tab-pane>
+                                <el-tab-pane label="操作日志" name="logs">
+                                    <el-table :data="logData" border>
+                                        <el-table-column prop="time" label="时间" width="160" />
+                                        <el-table-column prop="user" label="操作人" />
+                                        <el-table-column prop="action" label="操作" />
+                                        <el-table-column prop="target" label="目标" />
+                                    </el-table>
+                                </el-tab-pane>
+                            </el-tabs>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const { createApp, ref, reactive, computed, watch, onMounted, nextTick, toRaw } = Vue;
+
+        const app = createApp({
+            setup() {
+                // 登录状态
+                const isLoggedIn = ref(false);
+                const currentUser = ref({ realName: '张销售', role: 'sales', department: '销售一部' });
+                const loginForm = reactive({ username: '', password: '', role: 'sales' });
+                const currentPage = ref('dashboard');
+                const adminTab = ref('users');
+
+                // 角色标签
+                const roleLabel = computed(() => {
+                    const map = { sales: '销售业务员', supervisor: '销售主管', manager: '管理层', admin: '超级管理员' };
+                    return map[currentUser.value.role] || '';
+                });
+                const isAdmin = computed(() => currentUser.value.role === 'admin');
+
+                // ---------- 模拟数据 ----------
+                // 商机列表数据
+                const customers = ref([
+                    { id: 1, name: '华为技术有限公司', stage: 'L1', stageName: '线索', amount: 500000, closeDate: '2026-07-15',
+                        risk: '低风险', status: 'active', lastFollow: '2026-06-20', owner: '张销售' },
+                    { id: 2, name: '腾讯云计算', stage: 'L2', stageName: '意向客户', amount: 1200000, closeDate: '2026-08-01',
+                        risk: '中风险', status: 'active', lastFollow: '2026-06-22', owner: '张销售' },
+                    { id: 3, name: '阿里巴巴集团', stage: 'L3', stageName: '商机', amount: 2000000, closeDate: '2026-09-10',
+                        risk: '高风险', status: 'active', lastFollow: '2026-06-18', owner: '李销售' },
+                    { id: 4, name: '字节跳动', stage: 'L4', stageName: '方案报价', amount: 800000, closeDate: '2026-07-20',
+                        risk: '低风险', status: 'active', lastFollow: '2026-06-25', owner: '王销售' },
+                    { id: 5, name: '京东科技', stage: 'L5', stageName: '谈判待签', amount: 3000000, closeDate: '2026-06-30',
+                        risk: '中风险', status: 'active', lastFollow: '2026-06-24', owner: '张销售' },
+                    { id: 6, name: '拼多多', stage: 'L6', stageName: '成交', amount: 1500000, closeDate: '2026-05-20',
+                        risk: '低风险', status: 'won', lastFollow: '2026-05-18', owner: '李销售' },
+                    { id: 7, name: '美团点评', stage: 'L3', stageName: '商机', amount: 600000, closeDate: '2026-08-15',
+                        risk: '中风险', status: 'sleeping', lastFollow: '2026-04-10', owner: '王销售' },
+                    { id: 8, name: '滴滴出行', stage: 'L2', stageName: '意向客户', amount: 400000, closeDate: '2026-07-25',
+                        risk: '低风险', status: 'lost', lastFollow: '2026-05-30', owner: '张销售' },
+                ]);
+
+                // 筛选
+                const filters = reactive({ stage: '', status: '', risk: '', search: '' });
+                const listPage = ref(1);
+                const filteredCustomers = computed(() => {
+                    let list = customers.value;
+                    if (filters.stage) list = list.filter(c => c.stage === filters.stage);
+                    if (filters.status) list = list.filter(c => c.status === filters.status);
+                    if (filters.risk) list = list.filter(c => c.risk === filters.risk);
+                    if (filters.search) list = list.filter(c => c.name.includes(filters.search));
+                    return list;
+                });
+
+                const filterList = () => { listPage.value = 1; };
+                const resetFilters = () => { filters.stage = '';
+                    filters.status = '';
+                    filters.risk = '';
+                    filters.search = '';
+                    filterList(); };
+                const listPageChange = () => {};
+
+                // 新建商机表单
+                const newCustomer = reactive({
+                    name: '',
+                    industry: '',
+                    scale: '',
+                    address: '',
+                    contactName: '',
+                    contactTitle: '',
+                    contactPhone: '',
+                    decisionMaker: '',
+                    decisionMakerPhone: '',
+                    source: '',
+                    stage: 'L1',
+                    amount: 0,
+                    closeDate: '',
+                    budget: '',
+                    cycle: '',
+                    competitor: '',
+                    pain: '',
+                    risk: '低风险'
+                });
+
+                const submitCreate = () => {
+                    if (!newCustomer.name || newCustomer.amount <= 0 || !newCustomer.closeDate) {
+                        ElementPlus.ElMessage.warning('请填写完整必填项');
+                        return;
+                    }
+                    const newId = Math.max(...customers.value.map(c => c.id)) + 1;
+                    customers.value.push({
+                        id: newId,
+                        name: newCustomer.name,
+                        stage: newCustomer.stage,
+                        stageName: { L1: '线索', L2: '意向客户', L3: '商机', L4: '方案报价', L5: '谈判待签', L6: '成交' } [newCustomer
+                            .stage] || '线索',
+                        amount: newCustomer.amount,
+                        closeDate: newCustomer.closeDate,
+                        risk: newCustomer.risk,
+                        status: 'active',
+                        lastFollow: new Date().toISOString().slice(0, 10),
+                        owner: currentUser.value.realName
+                    });
+                    ElementPlus.ElMessage.success('商机创建成功');
+                    // 重置表单
+                    Object.assign(newCustomer, { name: '', industry: '', scale: '', address: '', contactName: '',
+                        contactTitle: '', contactPhone: '', decisionMaker: '', decisionMakerPhone: '', source: '',
+                        stage: 'L1', amount: 0, closeDate: '', budget: '', cycle: '', competitor: '', pain: '',
+                        risk: '低风险' });
+                    currentPage.value = 'list';
+                };
+
+                // 操作函数
+                const viewDetail = (row) => {
+                    ElementPlus.ElMessage.info(`查看商机: ${row.name}`);
+                };
+                const followUp = (row) => {
+                    ElementPlus.ElMessage.success(`跟进商机: ${row.name}`);
+                };
+                const showUpgradeDialog = (row) => {
+                    const stages = ['L1', 'L2', 'L3', 'L4', 'L5', 'L6'];
+                    const names = ['线索', '意向客户', '商机', '方案报价', '谈判待签', '成交'];
+                    const currentIdx = stages.indexOf(row.stage);
+                    const options = {};
+                    for (let i = currentIdx; i < stages.length; i++) {
+                        options[stages[i]] = names[i];
+                    }
+                    ElementPlus.ElMessageBox.prompt('选择目标阶段', '升级阶段', {
+                        confirmButtonText: '确认',
+                        cancelButtonText: '取消',
+                        inputType: 'select',
+                        inputOptions: options
+                    }).then(({ value }) => {
+                        if (value) {
+                            // 模拟升级校验
+                            if (value === 'L4' && !confirm('是否已上传报价单附件？')) return;
+                            if (value === 'L6' && !confirm('是否已上传合同及回款凭证？')) return;
+                            row.stage = value;
+                            row.stageName = names[stages.indexOf(value)];
+                            ElementPlus.ElMessage.success(`升级至${row.stageName}成功`);
+                        }
+                    }).catch(() => {});
+                };
+
+                // 标签辅助
+                const stageTagType = (s) => ({ L1: 'info', L2: 'info', L3: 'warning', L4: 'warning', L5: 'success',
+                    L6: 'success' } [s] || '');
+                const riskTagType = (r) => ({ '低风险': 'success', '中风险': 'warning', '高风险': 'danger' } [r] || '');
+                const statusTagType = (s) => ({ active: 'success', paused: 'warning', sleeping: 'warning', lost: 'danger',
+                    won: 'success' } [s] || '');
+                const statusLabel = (s) => ({ active: '活跃', paused: '暂停', sleeping: '沉睡', lost: '丢单', won: '成交' } [s] ||
+                    s);
+
+                // 看板数据
+                const metrics = ref([
+                    { label: '总活跃商机', value: '5', sub: '较上月 +2' },
+                    { label: '总预估金额', value: '¥5,300,000', sub: '较上月 +8%' },
+                    { label: '加权预测业绩', value: '¥2,415,000', sub: '预计本月达成' },
+                    { label: '本期成交', value: '¥1,500,000', sub: '丢单 1 个' }
+                ]);
+
+                const conversionData = ref([
+                    { label: '线索→意向', rate: 60 },
+                    { label: '意向→商机', rate: 45 },
+                    { label: '商机→报价', rate: 70 },
+                    { label: '报价→谈判', rate: 55 },
+                    { label: '谈判→成交', rate: 40 }
+                ]);
+
+                const rankData = ref([
+                    { rank: 1, name: '张销售', amount: '¥2,300,000', rate: '42%' },
+                    { rank: 2, name: '李销售', amount: '¥1,800,000', rate: '38%' },
+                    { rank: 3, name: '王销售', amount: '¥1,200,000', rate: '30%' }
+                ]);
+
+                // 管理后台数据
+                const adminUsers = ref([
+                    { username: 'admin', realName: '管理员', role: 'admin', department: '总办', active: true },
+                    { username: 'zhang', realName: '张销售', role: 'sales', department: '销售一部', active: true },
+                    { username: 'li', realName: '李主管', role: 'supervisor', department: '销售一部', active: true },
+                ]);
+                const logData = ref([
+                    { time: '2026-06-26 10:30', user: '张销售', action: '升级阶段', target: '华为技术 L1→L2' },
+                    { time: '2026-06-26 09:15', user: '李主管', action: '新增商机', target: '腾讯云' },
+                    { time: '2026-06-25 17:20', user: '管理员', action: '配置修改', target: '赢单概率' },
+                ]);
+
+                const configProb = reactive({ L1: 5, L2: 20, L3: 40, L4: 60, L5: 85, L6: 100 });
+
+                // 登录
+                const handleLogin = () => {
+                    if (!loginForm.username || !loginForm.password) {
+                        ElementPlus.ElMessage.warning('请输入用户名和密码');
+                        return;
+                    }
+                    if (!loginForm.role) {
+                        ElementPlus.ElMessage.warning('请选择角色');
+                        return;
+                    }
+                    // 模拟登录
+                    const nameMap = { sales: '张销售', supervisor: '李主管', manager: '王总监', admin: '管理员' };
+                    currentUser.value = {
+                        realName: nameMap[loginForm.role] || loginForm.username,
+                        role: loginForm.role,
+                        department: loginForm.role === 'sales' ? '销售一部' : loginForm.role === 'supervisor' ?
+                            '销售一部' : loginForm.role === 'manager' ? '销售部' : '总办'
+                    };
+                    isLoggedIn.value = true;
+                    ElementPlus.ElMessage.success(`欢迎 ${currentUser.value.realName}`);
+                };
+
+                const handleLogout = () => {
+                    isLoggedIn.value = false;
+                    currentPage.value = 'dashboard';
+                    ElementPlus.ElMessage.info('已退出');
+                };
+
+                // 导出
+                const exportFunnel = () => {
+                    ElementPlus.ElMessage.success('导出漏斗数据 (模拟)');
+                };
+
+                // ECharts 图表
+                const initCharts = () => {
+                    nextTick(() => {
+                        // 漏斗图
+                        const funnelDom = document.getElementById('funnelChart');
+                        if (funnelDom) {
+                            const funnelChart = echarts.init(funnelDom);
+                            funnelChart.setOption({
+                                tooltip: { trigger: 'item', formatter: '{b}: {c}个' },
+                                legend: { data: ['线索', '意向客户', '商机', '方案报价', '谈判待签', '成交'] },
+                                series: [{
+                                    type: 'funnel',
+                                    left: '10%',
+                                    right: '10%',
+                                    top: 20,
+                                    bottom: 20,
+                                    min: 0,
+                                    max: 80,
+                                    sort: 'descending',
+                                    gap: 2,
+                                    label: { show: true, position: 'inside' },
+                                    data: [
+                                        { value: 60, name: '线索' },
+                                        { value: 40, name: '意向客户' },
+                                        { value: 28, name: '商机' },
+                                        { value: 18, name: '方案报价' },
+                                        { value: 10, name: '谈判待签' },
+                                        { value: 6, name: '成交' }
+                                    ]
+                                }]
+                            });
+                            window.addEventListener('resize', () => funnelChart.resize());
+                        }
+                        // 丢单饼图
+                        const lostDom = document.getElementById('lostChart');
+                        if (lostDom) {
+                            const lostChart = echarts.init(lostDom);
+                            lostChart.setOption({
+                                tooltip: { trigger: 'item' },
+                                legend: { orient: 'vertical', left: 'left' },
+                                series: [{
+                                    type: 'pie',
+                                    radius: ['40%', '70%'],
+                                    data: [
+                                        { value: 35, name: '价格过高' },
+                                        { value: 25, name: '客户选择竞品' },
+                                        { value: 20, name: '客户预算取消' },
+                                        { value: 12, name: '需求暂缓' },
+                                        { value: 8, name: '其他' }
+                                    ],
+                                    label: { show: true, formatter: '{b}: {d}%' }
+                                }]
+                            });
+                            window.addEventListener('resize', () => lostChart.resize());
+                        }
+                    });
+                };
+
+                // 监听页面切换重绘图表
+                watch(currentPage, (val) => {
+                    if (val === 'dashboard') {
+                        setTimeout(initCharts, 100);
+                    }
+                });
+
+                onMounted(() => {
+                    if (isLoggedIn.value) {
+                        initCharts();
+                    }
+                });
+
+                return {
+                    isLoggedIn,
+                    currentUser,
+                    loginForm,
+                    roleLabel,
+                    isAdmin,
+                    currentPage,
+                    adminTab,
+                    customers,
+                    filters,
+                    filteredCustomers,
+                    listPage,
+                    listPageChange,
+                    filterList,
+                    resetFilters,
+                    newCustomer,
+                    submitCreate,
+                    viewDetail,
+                    followUp,
+                    showUpgradeDialog,
+                    stageTagType,
+                    riskTagType,
+                    statusTagType,
+                    statusLabel,
+                    metrics,
+                    conversionData,
+                    rankData,
+                    adminUsers,
+                    logData,
+                    configProb,
+                    handleLogin,
+                    handleLogout,
+                    exportFunnel,
+                    initCharts
+                };
+            }
+        });
+
+        app.use(ElementPlus);
+        app.mount('#app');
+    </script>
+</body>
+</html>
